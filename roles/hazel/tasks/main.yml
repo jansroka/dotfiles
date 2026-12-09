@@ -1,12 +1,10 @@
 ---
-# Figured this out myself via 'defaults read com.noodlesoft.Hazel'.
+# Hazel rules are not managed here: they sync through iCloud Drive (see ../README.md).
 # We are not killing Hazel since (per Hazel's developer) a restart is not needed.
-# We simply need to make sure that the defaults we are feeding Hazel are not junk (e.g. non-existing path)
-- name: Set Hazel rules sync folder
-  community.general.osx_defaults: domain=com.noodlesoft.Hazel key={{ item.key }} type={{ item.type }} value={{ item.value }}
-  loop:
-    # Set folder where we save our rules files
-    - {key: "NSNavLastRootDirectory", type: "string", value: "{{ ansible_env.HOME }}/Code/Private/dotfiles/roles/hazel/files"}
-    # Ensure secure deletion of items in trash
-    - {key: "TrashSecureDelete", type: "int", value: "1"}
+- name: Ensure secure deletion of items in trash
+  community.general.osx_defaults:
+    domain: com.noodlesoft.Hazel
+    key: TrashSecureDelete
+    type: int
+    value: 1
   tags: hazel
