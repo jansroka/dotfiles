@@ -11,3 +11,16 @@ venv/
 
 # Local tooling artifacts
 package-lock.json
+
+# App exports that embed personal paths and names (see roles/hazel/files/README.md)
+*.hazelrules
+
+# Secrets and keys
+.env
+.env.*
+*.pem
+*.key
+*.p12
+id_*
+*credentials*
+*secret*
