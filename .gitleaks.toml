@@ -1,0 +1,11 @@
+# Extends the default gitleaks rules with personal markers that must not reach
+# this public repo. Used by the gitleaks pre-commit hook.
+title = "dotfiles"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "personal-paths-and-names"
+description = "Personal folder or provider names that identify private filing structure"
+regex = '''(?i)(wealth-private|cold storage|codex vitae|banking services|\bdkb\b|kontoauszug)'''

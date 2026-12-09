@@ -17,6 +17,12 @@ repos:
     hooks:
       - id: yamllint
 
+  # Secrets and personal markers (rules in .gitleaks.toml)
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
   # General file fixes
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
