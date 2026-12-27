@@ -11,16 +11,30 @@
   tags: maintenance
 
 # flush DNS
-- name: Run 'dscacheutil -flushcache && killall -HUP mDNSResponder'
-  ansible.builtin.command: "dscacheutil -flushcache && killall -HUP mDNSResponder"
+- name: Flush the DNS cache
+  ansible.builtin.shell: dscacheutil -flushcache && killall -HUP mDNSResponder
   become: true
+  changed_when: true
   tags: maintenance
 
 # empty all Trashes
-- name: Run 'rm -rfv /Volumes/*/.Trashes; rm -rfv ~/.Trash;'
-  ansible.builtin.command: "rm -rfv /Volumes/*/.Trashes; rm -rfv ~/.Trash;"
+# `find` instead of `rm` with a glob: without Full Disk Access a glob matches nothing and `rm -f`
+# reports success, while `find` fails visibly. A failure does not stop the rest of the play.
+- name: Empty all Trashes
+  ansible.builtin.shell: |
+    status=0
+    for dir in "$HOME/.Trash" /Volumes/*/.Trashes; do
+      [ -d "$dir" ] || continue
+      find "$dir" -mindepth 1 -delete || status=1
+    done
+    exit $status
+  environment:
+    HOME: "{{ ansible_facts['env']['HOME'] }}"
   become: true
-  tags: maintenance, skip_ansible_lint
+  register: maintenance_trash
+  changed_when: true
+  ignore_errors: true
+  tags: maintenance
 
 # Delete launch service quarantine (list of all files ever downloaded)
 # Originally from: https://gist.github.com/flipphillips/ae200a3269ba714b8733fff0e1269cc8
@@ -41,11 +55,12 @@
 # Reset LaunchServices db
 # Note: -kill option was removed from lsregister in recent macOS versions
 # Splitting this into 2 lines to stay under our line limit of 180 chars
+# No `become`: as root, `-domain user` and `killall Finder` would not act on your own session
 - name: Clean up LaunchServices to remove duplicates in the "Open With" menu
-  ansible.builtin.command: >
+  ansible.builtin.shell: >
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
     -r -domain local -domain system -domain user && killall Finder
-  become: true
+  changed_when: true
   tags: maintenance
   failed_when: false
 
@@ -60,12 +75,22 @@
 #   become: true
 #   tags: maintenance
 
-# Run rm -rf ~/Library/Caches/*
-- name: Run 'rm -rf ~/Library/Caches/*'
-  ansible.builtin.file:
-    path: '~/Library/Caches/'
-    state: absent
+# macOS protects some cache folders and running apps refill others, so those two errors are expected.
+# `become` removes root-owned leftovers; the path comes from the facts because `~` would be root's home.
+- name: Delete the contents of ~/Library/Caches
+  ansible.builtin.command:
+    argv:
+      - find
+      - "{{ ansible_facts['env']['HOME'] }}/Library/Caches"
+      - -mindepth
+      - "1"
+      - -delete
   become: true
+  register: maintenance_caches
+  changed_when: true
+  failed_when: >-
+    maintenance_caches.rc != 0 and (maintenance_caches.stderr_lines
+    | reject('search', 'Operation not permitted|Directory not empty') | list | length > 0)
   tags: maintenance
 
 - name: Clear print queue

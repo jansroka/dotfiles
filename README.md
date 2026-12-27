@@ -84,6 +84,8 @@ time ansible-playbook maintenance.yml -v --ask-become-pass
 
 This runs different tasks than the `dotfiles.yml` playbook. It does stuff like spotlight DB rebuild, repair permissions, verify volume, etc.
 
+It also **permanently deletes** everything in your Trash, in the Trash of every mounted volume, and in `~/Library/Caches`. The terminal needs Full Disk Access to empty the Trash.
+
 ## How to check for drift
 
 ``` shell
